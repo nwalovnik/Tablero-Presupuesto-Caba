@@ -219,6 +219,10 @@
 "2026_ejec-2T": {
 "archivo": "detalle_2026_ejec-2T.csv.gz",
 "filas": 38751
+},
+"2026_ejec-3T": {
+"archivo": "detalle_2026_ejec-3T.csv.gz",
+"filas": 41058
 }
 }
 }

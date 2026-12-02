@@ -90,6 +90,71 @@ def descargar(url, dest):
             print(f'    (manteniendo versión previa de {os.path.basename(dest)})')
         return False
 
+def alternativas(url, fname):
+    """URLs alternativas para un pe-YYYY-Q.csv: BA Data a veces publica el trimestre en otra carpeta
+    (p. ej. 2026-3T quedó en presupuesto-ejecutado-2026/ en vez de presupuesto-ejecutado/), así que
+    se prueba esa carpeta y, si tampoco está, se busca la URL en la API de BA Data (CKAN)."""
+    import re
+    m = re.match(r'pe-(\d{4})-(\d)\.csv$', fname)
+    if not m:
+        return []
+    y, q = m.groups()
+    alts = [url.replace('/presupuesto-ejecutado/', f'/presupuesto-ejecutado-{y}/')]
+    try:
+        r = requests.get('https://data.buenosaires.gob.ar/api/3/action/package_show?id=presupuesto-ejecutado',
+                         headers=H, timeout=TIMEOUT)
+        for res in r.json()['result']['resources']:
+            u = res.get('url') or ''
+            u = u[u.find('http'):] if 'http' in u else u      # a veces viene con un prefijo «None»
+            if u.lower().endswith(f'presupuesto-ejecutado-{y}-{q}.csv') and u not in alts and u != url:
+                alts.append(u)
+    except Exception as e:
+        print(f'    (API de BA Data no disponible: {type(e).__name__})')
+    return alts
+
+
+def descargar_ipcba(dest):
+    """IDECBA sube el XLSX del IPCBA en la carpeta del mes en que lo publica por primera vez y después lo
+    pisa en el mismo lugar (el de 2026/09 ya trae hasta octubre), así que una URL fija queda vieja.
+    Se prueban las carpetas de los últimos 18 meses, de la más nueva a la más vieja, y se queda con el
+    archivo que traiga el último mes. Si la carpeta no existe el sitio redirige a la portada (HTML):
+    se descarta todo lo que no sea un XLSX (empieza con PK)."""
+    import datetime, io
+    from openpyxl import load_workbook
+    hoy = datetime.date.today()
+    mejor, mejor_fin = None, None
+    for k in range(18):
+        y, m = hoy.year, hoy.month - k
+        while m <= 0:
+            y, m = y - 1, m + 12
+        url = (f'https://www.estadisticaciudad.gob.ar/eyc/wp-content/uploads/{y}/{m:02d}/'
+               'IPCBA_base_2021100-Nivel_general_empalme.xlsx')
+        try:
+            r = requests.get(url, headers=H, timeout=TIMEOUT, allow_redirects=False)
+        except Exception:
+            continue
+        if r.status_code != 200 or not r.content.startswith(b'PK'):
+            continue
+        try:
+            ws = load_workbook(io.BytesIO(r.content), read_only=True, data_only=True).worksheets[0]
+            fin = max(c[0] for c in ws.iter_rows(values_only=True) if isinstance(c[0], datetime.datetime))
+        except Exception:
+            continue
+        print(f'  · IPCBA {y}/{m:02d}: datos hasta {fin:%Y-%m}')
+        if mejor_fin is None or fin > mejor_fin:
+            mejor, mejor_fin = r.content, fin
+        else:
+            break                       # las carpetas más viejas no van a traer algo más nuevo
+    if mejor is None:
+        print('  → IPCBA_empalmado.xlsx ... FAIL (manteniendo versión previa)')
+        return False
+    with open(dest + '.tmp', 'wb') as f:
+        f.write(mejor)
+    os.replace(dest + '.tmp', dest)
+    print(f'  → IPCBA_empalmado.xlsx ... OK (hasta {mejor_fin:%Y-%m})')
+    return True
+
+
 def main():
     print(f'Descargando datos a {DATA}/...')
     ok = 0
@@ -101,7 +166,13 @@ def main():
             print(f'  → {fname} ... presente, skip')
             ok += 1
             continue
-        if descargar(url, dest):
+        if fname == 'IPCBA_empalmado.xlsx':
+            if descargar_ipcba(dest):
+                ok += 1
+            else:
+                fail += 1
+            continue
+        if descargar(url, dest) or any(descargar(u, dest) for u in alternativas(url, fname)):
             ok += 1
         else:
             fail += 1

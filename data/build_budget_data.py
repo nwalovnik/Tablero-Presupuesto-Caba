@@ -35,7 +35,7 @@ IPC_PROMEDIO_ANUAL = {  # base 2019=100 (auto-generado por build_ipc.py)
     2023: 780.2320,
     2024: 2544.6806,
     2025: 3725.4315,
-    2026: 4919.8040,
+    2026: 4941.1710,
 }
 
 TRIM_NOMBRE = {1: 'primer', 2: 'segundo', 3: 'tercer', 4: 'cuarto'}
