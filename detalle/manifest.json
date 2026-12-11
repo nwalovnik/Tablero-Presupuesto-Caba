@@ -130,27 +130,15 @@
 },
 "2021_default": {
 "archivo": "detalle_2021_default.csv.gz",
-"filas": 47660
+"filas": 40143
 },
 "2021_ejec-1T": {
 "archivo": "detalle_2021_ejec-1T.csv.gz",
 "filas": 40143
 },
-"2021_ejec-2T": {
-"archivo": "detalle_2021_ejec-2T.csv.gz",
-"filas": 42424
-},
-"2021_ejec-3T": {
-"archivo": "detalle_2021_ejec-3T.csv.gz",
-"filas": 45592
-},
 "2022_default": {
 "archivo": "detalle_2022_default.csv.gz",
 "filas": 48259
-},
-"2022_ejec-1T": {
-"archivo": "detalle_2022_ejec-1T.csv.gz",
-"filas": 40764
 },
 "2022_ejec-2T": {
 "archivo": "detalle_2022_ejec-2T.csv.gz",
